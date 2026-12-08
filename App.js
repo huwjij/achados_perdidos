@@ -1,8 +1,16 @@
-import {useState} from 'react';
+import {useState, useEffect} from 'react';
 import { StatusBar } from 'expo-status-bar';
-import { StyleSheet, Text, View, Pressable, TextInput, } from 'react-native';
+import { StyleSheet, Text, View, Pressable, TextInput, Alert } from 'react-native';
+import { testarFirestore } from './src/services/testeFirebase';
+import {cadastrarObjeto, buscarObjetos } from './src/services/objetoService';
+
 
 export default function App(){
+
+  useEffect(() => {
+    testarFirestore();
+  }, []);
+
   const [tela, setTela] = useState('inicio');
 
   const [tipo, setTipo] = useState('');
@@ -13,12 +21,58 @@ export default function App(){
 
   const [local, setLocal] = useState('');
 
+  const [objetos, setObjetos] = useState([]);
+
+  const [objetoSelecionado, setObjetoSelecionado] = useState(null);
+
   function abrirFormulario(tipoObjeto) {
     setTipo(tipoObjeto);
     setNome('');
     setDescricao('');
     setLocal('');
     setTela('formulario');
+  }
+
+  async function carregarObjetos() {
+    const lista = await buscarObjetos();
+    setObjetos(lista);
+  }
+
+  function abrirDetalhes(objeto) {
+    setObjetoSelecionado(objeto);
+    setTela('detalhes');
+  }
+
+  useEffect(() => {
+    carregarObjetos();
+  }, []);
+
+  async function salvarObjeto() {
+
+    if (!nome || !descricao || !local) {
+      Alert.alert('Atenção', 'Preencha todos os campos!');
+      return;
+    }
+  
+    const sucesso = await cadastrarObjeto({
+      tipo: tipo,
+      nome: nome,
+      descricao: descricao,
+      local: local,
+    });
+  
+    if (sucesso) {
+      Alert.alert('Sucesso!', 'Objeto cadastrado!');
+
+      await carregarObjetos();
+  
+      setNome('');
+      setDescricao('');
+      setLocal('');
+      setTela('inicio');
+    } else {
+      Alert.alert('Erro', 'Não foi possível cadastrar o objeto.');
+    }
   }
 
 return (
@@ -65,9 +119,36 @@ return (
           Objetos recentes
         </Text>
   
-        <Text style={styles.vazio}>
-          Nenhum objeto publicado ainda.
+        {objetos.length === 0 ? (
+          <Text style={styles.vazio}>
+            Nenhum objeto publicado ainda.
         </Text>
+        ) : (
+          objetos.map((objeto) => (
+            <Pressable
+              key={objeto.id}
+              style={styles.card}
+              onPress={() => abrirDetalhes(objeto)}
+            >
+
+            <Text style={styles.cardTitulo}>
+              {objeto.nome}
+            </Text>
+
+            <Text style={styles.cardTexto}>
+              Tipo: {objeto.tipo}
+            </Text>
+
+            <Text style={styles.cardTexto}>
+              Descrição: {objeto.descricao}
+            </Text>
+
+            <Text style={styles.cardTexto}>
+              Local: {objeto.local}
+            </Text>
+          </Pressable>
+       ))
+    )}
       </>
     ) : (
       <>
@@ -97,7 +178,16 @@ return (
           value={local}
           onChangeText={setLocal}
         />
-  
+
+        <Pressable
+          style={styles.card}
+          onPress={salvarObjeto}
+        >
+          <Text style={styles.cardTitulo}>
+            Cadastrar objeto
+          </Text>
+        </Pressable>
+
         <Pressable
           style={styles.card}
           onPress={() => setTela('inicio')}
