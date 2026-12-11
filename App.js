@@ -1,9 +1,18 @@
+
 import { useState, useEffect } from 'react';
 import { cadastrarUsuario, entrarUsuario, sairUsuario } from './src/services/authService';
 import { onAuthStateChanged } from 'firebase/auth';
 import { auth } from './src/services/firebaseConfig';
 import { StatusBar } from 'expo-status-bar';
-import { StyleSheet, Text, View, Pressable, TextInput, Alert, ScrollView } from 'react-native';
+import {
+  StyleSheet,
+  Text,
+  View,
+  Pressable,
+  TextInput,
+  Alert,
+  ScrollView
+} from 'react-native';
 import { testarFirestore } from './src/services/testeFirebase';
 import {
   cadastrarObjeto,
@@ -13,38 +22,44 @@ import {
 } from './src/services/objetoService';
 
 export default function App() {
+  const [tela, setTela] = useState('inicio');
+
+  const [email, setEmail] = useState('');
+  const [senha, setSenha] = useState('');
+  const [usuario, setUsuario] = useState(null);
+  const [modoCadastro, setModoCadastro] = useState(false);
+
+  const [tipo, setTipo] = useState('');
+  const [nome, setNome] = useState('');
+  const [descricao, setDescricao] = useState('');
+  const [local, setLocal] = useState('');
+
+  const [objetos, setObjetos] = useState([]);
+  const [pesquisa, setPesquisa] = useState('');
+  const [filtro, setFiltro] = useState('todos');
+
+  const [objetoSelecionado, setObjetoSelecionado] = useState(null);
+  const [objetoEditando, setObjetoEditando] = useState(null);
 
   useEffect(() => {
     testarFirestore();
   }, []);
 
-  const [tela, setTela] = useState('inicio');
+  useEffect(() => {
+    const verificarUsuario = onAuthStateChanged(auth, (usuarioAtual) => {
+      setUsuario(usuarioAtual);
 
-  const [email, setEmail] = useState('');
+      if (usuarioAtual) {
+        setTela('inicio');
+      }
+    });
 
-  const [senha, setSenha] = useState('');
+    return verificarUsuario;
+  }, []);
 
-  const [usuario, setUsuario] = useState(null);
-
-  const [modoCadastro, setModoCadastro] = useState(false);
-
-  const [tipo, setTipo] = useState('');
-
-  const [nome, setNome] = useState('');
-
-  const [descricao, setDescricao] = useState('');
-
-  const [local, setLocal] = useState('');
-
-  const [objetos, setObjetos] = useState([]);
-
-  const [pesquisa, setPesquisa] = useState('');
-
-  const [filtro, setFiltro] = useState('todos');
-
-  const [objetoSelecionado, setObjetoSelecionado] = useState(null);
-
-  const [objetoEditando, setObjetoEditando] = useState(null);
+  useEffect(() => {
+    carregarObjetos();
+  }, []);
 
   function abrirFormulario(tipoObjeto) {
     setTipo(tipoObjeto);
@@ -62,26 +77,14 @@ export default function App() {
 
   const objetosFiltrados = objetos.filter((objeto) => {
     const correspondePesquisa =
-      objeto.nome.toLowerCase().includes(pesquisa.toLowerCase()) ||
-      objeto.descricao.toLowerCase().includes(pesquisa.toLowerCase());
-  
+      (objeto.nome || '').toLowerCase().includes(pesquisa.toLowerCase()) ||
+      (objeto.descricao || '').toLowerCase().includes(pesquisa.toLowerCase());
+
     const correspondeFiltro =
       filtro === 'todos' || objeto.tipo === filtro;
-  
+
     return correspondePesquisa && correspondeFiltro;
   });
-
-    useEffect(() => {
-      const verificarUsuario = onAuthStateChanged(auth, (usuarioAtual) => {
-        setUsuario(usuarioAtual);
-  
-        if (usuarioAtual) {
-          setTela('inicio');
-        }
-      });
-  
-      return verificarUsuario;
-    }, []);
 
   function abrirDetalhes(objeto) {
     setObjetoSelecionado(objeto);
@@ -90,12 +93,10 @@ export default function App() {
 
   function abrirEdicao(objeto) {
     setObjetoEditando(objeto);
-  
     setTipo(objeto.tipo);
     setNome(objeto.nome);
     setDescricao(objeto.descricao);
     setLocal(objeto.local);
-  
     setTela('formulario');
   }
 
@@ -113,7 +114,7 @@ export default function App() {
           style: 'destructive',
           onPress: async () => {
             const sucesso = await excluirObjeto(objetoSelecionado.id);
-  
+
             if (sucesso) {
               Alert.alert('Sucesso!', 'Objeto excluído!');
               await carregarObjetos();
@@ -128,55 +129,49 @@ export default function App() {
     );
   }
 
-  useEffect(() => {
-    carregarObjetos();
-  }, []);
+  async function salvarObjeto() {
+    if (!nome || !descricao || !local) {
+      Alert.alert('Atenção', 'Preencha todos os campos!');
+      return;
+    }
 
-async function salvarObjeto() {
+    let sucesso;
 
-  if (!nome || !descricao || !local) {
-    Alert.alert('Atenção', 'Preencha todos os campos!');
-    return;
+    if (objetoEditando) {
+      sucesso = await editarObjeto(objetoEditando.id, {
+        tipo,
+        nome,
+        descricao,
+        local,
+      });
+    } else {
+      sucesso = await cadastrarObjeto({
+        tipo,
+        nome,
+        descricao,
+        local,
+      });
+    }
+
+    if (sucesso) {
+      Alert.alert(
+        'Sucesso!',
+        objetoEditando
+          ? 'Objeto atualizado!'
+          : 'Objeto cadastrado!'
+      );
+
+      await carregarObjetos();
+
+      setNome('');
+      setDescricao('');
+      setLocal('');
+      setObjetoEditando(null);
+      setTela('inicio');
+    } else {
+      Alert.alert('Erro', 'Não foi possível salvar o objeto.');
+    }
   }
-
-  let sucesso;
-
-  if (objetoEditando) {
-    sucesso = await editarObjeto(objetoEditando.id, {
-      tipo: tipo,
-      nome: nome,
-      descricao: descricao,
-      local: local,
-    });
-  } else {
-    sucesso = await cadastrarObjeto({
-      tipo: tipo,
-      nome: nome,
-      descricao: descricao,
-      local: local,
-    });
-  }
-
-  if (sucesso) {
-    Alert.alert(
-      'Sucesso!',
-      objetoEditando
-        ? 'Objeto atualizado!'
-        : 'Objeto cadastrado!'
-    );
-
-    await carregarObjetos();
-
-    setNome('');
-    setDescricao('');
-    setLocal('');
-    setObjetoEditando(null);
-    setTela('inicio');
-
-  } else {
-    Alert.alert('Erro', 'Não foi possível salvar o objeto.');
-  }
-}
 
   async function autenticarUsuario() {
     if (!email || !senha) {
@@ -192,7 +187,10 @@ async function salvarObjeto() {
       setEmail('');
       setSenha('');
     } else {
-      Alert.alert('Erro', 'Não foi possível acessar a conta. Verifique os dados.');
+      Alert.alert(
+        'Erro',
+        'Não foi possível acessar a conta. Verifique os dados.'
+      );
     }
   }
 
@@ -214,44 +212,44 @@ async function salvarObjeto() {
             {modoCadastro ? 'Crie sua conta' : 'Entre na sua conta'}
           </Text>
 
-        <TextInput
-          style={styles.campo}
-          placeholder="Seu e-mail"
-          value={email}
-          onChangeText={setEmail}
-          keyboardType="email-address"
-          autoCapitalize="none"
-        />
+          <TextInput
+            style={styles.campo}
+            placeholder="Seu e-mail"
+            value={email}
+            onChangeText={setEmail}
+            keyboardType="email-address"
+            autoCapitalize="none"
+          />
 
-        <TextInput
-          style={styles.campo}
-          placeholder="Sua senha"
-          value={senha}
-          onChangeText={setSenha}
-          secureTextEntry
-        />
+          <TextInput
+            style={styles.campo}
+            placeholder="Sua senha"
+            value={senha}
+            onChangeText={setSenha}
+            secureTextEntry
+          />
 
-        <Pressable
-          style={styles.card}
-          onPress={autenticarUsuario}
-        >
-          <Text style={styles.cardTitulo}>
-            {modoCadastro ? 'Criar conta' : 'Entrar'}
-          </Text>
-        </Pressable>
+          <Pressable
+            style={styles.card}
+            onPress={autenticarUsuario}
+          >
+            <Text style={styles.cardTitulo}>
+              {modoCadastro ? 'Criar conta' : 'Entrar'}
+            </Text>
+          </Pressable>
 
-        <Pressable
-          style={styles.card}
-          onPress={() => setModoCadastro(!modoCadastro)}
-        >
-          <Text style={styles.cardTexto}>
-            {modoCadastro
-              ? 'Já tenho uma conta. Entrar'
-              : 'Não tenho conta. Criar uma'}
-          </Text>
-        </Pressable>
-      </>
-    ) : tela === 'inicio' ? (
+          <Pressable
+            style={styles.card}
+            onPress={() => setModoCadastro(!modoCadastro)}
+          >
+            <Text style={styles.cardTexto}>
+              {modoCadastro
+                ? 'Já tenho uma conta. Entrar'
+                : 'Não tenho conta. Criar uma'}
+            </Text>
+          </Pressable>
+        </>
+      ) : tela === 'inicio' ? (
         <>
           <Text style={styles.titulo}>
             Achados e Perdidos
@@ -271,7 +269,6 @@ async function salvarObjeto() {
           </Pressable>
 
           <View style={styles.opcoes}>
-
             <Pressable
               style={styles.card}
               onPress={() => abrirFormulario('perdido')}
@@ -297,12 +294,11 @@ async function salvarObjeto() {
                 Ajude alguém a recuperar seu pertence.
               </Text>
             </Pressable>
-
           </View>
 
           <TextInput
             style={styles.campo}
-            placeholder="Pesquisar objeto..."
+            placeholder="Pesquisar objetos..."
             value={pesquisa}
             onChangeText={setPesquisa}
           />
@@ -346,32 +342,31 @@ async function salvarObjeto() {
                 ? 'Nenhum objeto publicado ainda.'
                 : 'Nenhum objeto encontrado na pesquisa.'}
             </Text>
-        ) : (
-          objetosFiltrados.map((objeto) => (
-            <Pressable
-            key={objeto.id}
-            style={styles.card}
-            onPress={() => abrirDetalhes(objeto)}
-            >
-              <Text style={styles.cardTitulo}>
-                {objeto.nome}
-              </Text>
+          ) : (
+            objetosFiltrados.map((objeto) => (
+              <Pressable
+                key={objeto.id}
+                style={styles.card}
+                onPress={() => abrirDetalhes(objeto)}
+              >
+                <Text style={styles.cardTitulo}>
+                  {objeto.nome}
+                </Text>
 
-              <Text style={styles.cardTexto}>
-                Tipo: {objeto.tipo}
-              </Text>
+                <Text style={styles.cardTexto}>
+                  Tipo: {objeto.tipo}
+                </Text>
 
-              <Text style={styles.cardTexto}>
-                Descrição: {objeto.descricao}
-              </Text>
+                <Text style={styles.cardTexto}>
+                  Descrição: {objeto.descricao}
+                </Text>
 
-              <Text style={styles.cardTexto}>
-                Local: {objeto.local}
-              </Text>
-            </Pressable>
-  ))
-)}
-
+                <Text style={styles.cardTexto}>
+                  Local: {objeto.local}
+                </Text>
+              </Pressable>
+            ))
+          )}
         </>
       ) : tela === 'formulario' ? (
         <>
@@ -416,9 +411,9 @@ async function salvarObjeto() {
             style={styles.card}
             onPress={salvarObjeto}
           >
-          <Text style={styles.cardTitulo}>
-            {objetoEditando ? 'Salvar alterações' : 'Cadastrar objeto'}
-          </Text>
+            <Text style={styles.cardTitulo}>
+              {objetoEditando ? 'Salvar alterações' : 'Cadastrar objeto'}
+            </Text>
           </Pressable>
 
           <Pressable
@@ -429,7 +424,6 @@ async function salvarObjeto() {
               Voltar
             </Text>
           </Pressable>
-
         </>
       ) : (
         <>
@@ -451,6 +445,10 @@ async function salvarObjeto() {
                 Descrição: {objetoSelecionado.descricao}
               </Text>
 
+              <Text style={styles.cardTexto}>
+                Local: {objetoSelecionado.local}
+              </Text>
+
               <Pressable
                 style={styles.card}
                 onPress={() => abrirEdicao(objetoSelecionado)}
@@ -468,10 +466,6 @@ async function salvarObjeto() {
                   Excluir objeto
                 </Text>
               </Pressable>
-
-              <Text style={styles.cardTexto}>
-                Local: {objetoSelecionado.local}
-              </Text>
             </>
           )}
 
@@ -483,16 +477,13 @@ async function salvarObjeto() {
               Voltar
             </Text>
           </Pressable>
-
         </>
       )}
-
     </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-
   tipoCadastro: {
     fontSize: 15,
     color: '#666',
@@ -571,6 +562,4 @@ const styles = StyleSheet.create({
     height: 120,
     textAlignVertical: 'top',
   },
-
 });
-
