@@ -4,7 +4,10 @@ import {
     serverTimestamp,
     getDocs,
     query,
-    orderBy
+    orderBy,
+    doc,
+    updateDoc,
+    deleteDoc
   } from 'firebase/firestore';
 import { db } from './firebaseConfig';
 
@@ -46,5 +49,41 @@ export async function buscarObjetos() {
       console.log('Erro ao buscar objetos:', erro);
       return [];
     }
+}
+
+
+export async function editarObjeto(id, dados) {
+  try {
+    const referencia = doc(db, 'objetos', id);
+
+    await updateDoc(referencia, {
+      nome: dados.nome,
+      descricao: dados.descricao,
+      local: dados.local,
+      tipo: dados.tipo,
+    });
+
+    console.log('Objeto atualizado com sucesso!');
+    return true;
+
+  } catch (erro) {
+    console.log('Erro ao atualizar objeto:', erro);
+    return false;
+  }
+}
+
+export async function excluirObjeto(id) {
+  try {
+    const referencia = doc(db, 'objetos', id);
+
+    await deleteDoc(referencia);
+
+    console.log('Objeto excluído com sucesso!');
+    return true;
+
+  } catch (erro) {
+    console.log('Erro ao excluir objeto:', erro);
+    return false;
+  }
 }
   
