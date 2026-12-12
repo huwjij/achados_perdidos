@@ -1,7 +1,7 @@
 {
   "expo": {
-    "name": "achados_perdidos",
-    "slug": "achados_perdidos",
+    "name": "achados & perdidos",
+    "slug": "achados-perdidos",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
