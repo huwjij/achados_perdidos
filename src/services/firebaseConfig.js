@@ -1,4 +1,3 @@
-
 import { initializeApp, getApp, getApps } from 'firebase/app';
 import { getFirestore } from 'firebase/firestore';
 import {
@@ -10,22 +9,20 @@ import {
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 const firebaseConfig = {
-  apiKey: process.env.EXPO_PUBLIC_FIREBASE_API_KEY,
-  authDomain: process.env.EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN,
-  projectId: process.env.EXPO_PUBLIC_FIREBASE_PROJECT_ID,
-  storageBucket: process.env.EXPO_PUBLIC_FIREBASE_STORAGE_BUCKET,
-  messagingSenderId: process.env.EXPO_PUBLIC_FIREBASE_MESSAGING_SENDER_ID,
-  appId: process.env.EXPO_PUBLIC_FIREBASE_APP_ID,
+  apiKey: 'AIzaSyA6Ag0-iCfjzxcVLH1B0z8dPZJpIjqZ7zA',
+  authDomain: 'achados-perdidos-2f00e.firebaseapp.com',
+  projectId: 'achados-perdidos-2f00e',
+  storageBucket: 'achados-perdidos-2f00e.firebasestorage.app',
+  messagingSenderId: '271583502966',
+  appId: '1:271583502966:web:44a87f84bb5d77a401b557',
 };
 
-// Evita inicializar o Firebase App mais de uma vez
 const app = getApps().length > 0
   ? getApp()
   : initializeApp(firebaseConfig);
 
 export const db = getFirestore(app);
 
-// Reutiliza o Authentication se ele já existir
 let auth;
 
 try {
